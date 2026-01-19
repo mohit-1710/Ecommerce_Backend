@@ -1,134 +1,161 @@
 # E-Commerce Backend API
 
-Complete Spring Boot e-commerce backend system with product management, shopping cart, order processing, and payment integration via webhooks.
+A complete Spring Boot e-commerce backend system featuring product management, shopping cart functionality, order processing, and integrated payment handling with webhook support.
 
-## 🚀 Features
+---
 
-- ✅ Product Management (Create, List, View)
-- ✅ Shopping Cart (Add, View, Clear)
-- ✅ Order Processing (Create from cart, View order)
-- ✅ Payment Integration with Mock Service
-- ✅ Webhook Callbacks for Payment Status
-- ✅ Automatic Order Status Updates
-- ✅ Stock Management
-- ✅ Input Validation
-- ✅ Error Handling
+## Features
 
-## 📋 Prerequisites
+- **Product Management** - Create, list, and view products with stock tracking
+- **Shopping Cart** - Add items, view cart contents, and clear cart
+- **Order Processing** - Create orders from cart with automatic stock management
+- **Payment Integration** - Mock payment service with asynchronous webhook callbacks
+- **Order Status Tracking** - Real-time order status updates (CREATED → PAID/FAILED)
+- **Input Validation** - Request validation with meaningful error messages
+- **Exception Handling** - Global error handling with consistent API responses
+
+---
+
+## System Architecture
+
+```
+┌──────────────┐         ┌───────────────────┐         ┌─────────────────────┐
+│   Client     │────────▶│  E-Commerce API   │────────▶│  Mock Payment       │
+│  (Postman)   │  HTTP   │  (Port 8080)      │  HTTP   │  Service (8081)     │
+└──────────────┘         └───────────────────┘         └─────────────────────┘
+                                  │                               │
+                                  │                               │
+                                  │    ◀──── Webhook ─────────────┘
+                                  │    (3s async callback)
+                                  │
+                                  ▼
+                          ┌──────────────┐
+                          │   MongoDB    │
+                          │   Database   │
+                          └──────────────┘
+```
+
+---
+
+## Prerequisites
 
 - Java 17 or higher
 - Maven 3.6+
 - MongoDB (local instance or MongoDB Atlas)
 
-## 🛠️ Setup Instructions
+---
 
-### 1. MongoDB Setup
+## Quick Start
 
-**Option A: Local MongoDB**
-- Install MongoDB from https://www.mongodb.com/try/download/community
-- Start MongoDB service
-- Default connection: `mongodb://localhost:27017`
-
-**Option B: MongoDB Atlas**
-- Create free account at https://www.mongodb.com/cloud/atlas
-- Create a cluster
-- Get connection string
-- Update `application.properties` with your connection string
-
-### 2. Build the Main Application
+### 1. Clone the Repository
 
 ```bash
-cd "c:\Users\abhig\Downloads\demo (1)\Class_Assignment"
-./mvnw clean install
+git clone https://github.com/mohit-1710/Ecommerce_Backend.git
+cd Ecommerce_Backend
 ```
 
-### 3. Build the Mock Payment Service
+### 2. Configure MongoDB
+
+**Option A: Local MongoDB**
+```bash
+# Start MongoDB service
+sudo systemctl start mongod  # Linux
+brew services start mongodb-community  # macOS
+net start MongoDB  # Windows
+```
+
+**Option B: MongoDB Atlas**
+1. Create a free cluster at [MongoDB Atlas](https://www.mongodb.com/cloud/atlas)
+2. Get your connection string
+3. Update `src/main/resources/application.properties`:
+   ```properties
+   spring.data.mongodb.uri=mongodb+srv://<username>:<password>@cluster.mongodb.net/ecommerce
+   ```
+
+### 3. Build the Applications
 
 ```bash
+# Build main application
+./mvnw clean install
+
+# Build mock payment service
 cd mock-payment-service
 ./mvnw clean install
 cd ..
 ```
 
-## 🏃 Running the Applications
+### 4. Run the Services
 
-### Start MongoDB (if using local)
-
-```bash
-# Windows
-net start MongoDB
-
-# macOS/Linux
-sudo systemctl start mongod
-```
-
-### Start Mock Payment Service (Terminal 1)
-
+**Terminal 1 - Mock Payment Service:**
 ```bash
 cd mock-payment-service
 ./mvnw spring-boot:run
 ```
+Service running on `http://localhost:8081`
 
-The mock payment service will start on **port 8081**.
-
-### Start Main Application (Terminal 2)
-
+**Terminal 2 - Main E-Commerce API:**
 ```bash
 ./mvnw spring-boot:run
 ```
+Service running on `http://localhost:8080`
 
-The main application will start on **port 8080**.
+---
 
-## 📚 API Endpoints
+## API Reference
 
-### Product APIs
+### Product Endpoints
 
-#### Create Product
-```http
+| Method | Endpoint | Description | Request Body |
+|--------|----------|-------------|--------------|
+| `POST` | `/api/products` | Create a new product | `CreateProductRequest` |
+| `GET` | `/api/products` | List all products | - |
+
+**Example: Create Product**
+```json
 POST http://localhost:8080/api/products
 Content-Type: application/json
 
 {
-  "name": "Laptop",
-  "description": "Gaming Laptop",
-  "price": 50000.0,
-  "stock": 10
+  "name": "Gaming Laptop",
+  "description": "High-performance laptop with RTX 4060",
+  "price": 75000.0,
+  "stock": 15
 }
 ```
 
-#### List Products
-```http
-GET http://localhost:8080/api/products
-```
+---
 
-### Cart APIs
+### Cart Endpoints
 
-#### Add to Cart
-```http
+| Method | Endpoint | Description | Request Body |
+|--------|----------|-------------|--------------|
+| `POST` | `/api/cart/add` | Add item to cart | `AddToCartRequest` |
+| `GET` | `/api/cart/{userId}` | View user's cart | - |
+| `DELETE` | `/api/cart/{userId}/clear` | Clear user's cart | - |
+
+**Example: Add to Cart**
+```json
 POST http://localhost:8080/api/cart/add
 Content-Type: application/json
 
 {
   "userId": "user123",
-  "productId": "{{productId}}",
+  "productId": "67890abcdef",
   "quantity": 2
 }
 ```
 
-#### View Cart
-```http
-GET http://localhost:8080/api/cart/user123
-```
+---
 
-#### Clear Cart
-```http
-DELETE http://localhost:8080/api/cart/user123/clear
-```
+### Order Endpoints
 
-### Order APIs
+| Method | Endpoint | Description | Request Body |
+|--------|----------|-------------|--------------|
+| `POST` | `/api/orders` | Create order from cart | `CreateOrderRequest` |
+| `GET` | `/api/orders/{orderId}` | Get order details | - |
 
-#### Create Order
-```http
+**Example: Create Order**
+```json
 POST http://localhost:8080/api/orders
 Content-Type: application/json
 
@@ -137,143 +164,253 @@ Content-Type: application/json
 }
 ```
 
-#### Get Order
-```http
-GET http://localhost:8080/api/orders/{{orderId}}
-```
+---
 
-### Payment APIs
+### Payment Endpoints
 
-#### Create Payment
-```http
+| Method | Endpoint | Description | Request Body |
+|--------|----------|-------------|--------------|
+| `POST` | `/api/payments/create` | Initiate payment | `PaymentRequest` |
+| `POST` | `/api/webhooks/payment` | Payment webhook (internal) | `PaymentWebhookRequest` |
+
+**Example: Create Payment**
+```json
 POST http://localhost:8080/api/payments/create
 Content-Type: application/json
 
 {
-  "orderId": "{{orderId}}",
-  "amount": 100000.0
+  "orderId": "order123",
+  "amount": 150000.0
 }
 ```
 
-## 🧪 Testing Flow
+---
 
-### Complete E-Commerce Flow
+## Testing the Complete Flow
 
-1. **Create Products**
-   ```bash
-   POST /api/products (Laptop, Mouse, Keyboard)
-   ```
+### Step-by-Step E-Commerce Journey
 
-2. **Add Items to Cart**
-   ```bash
-   POST /api/cart/add (2x Laptop)
-   POST /api/cart/add (1x Mouse)
-   ```
+```bash
+# Step 1: Create Products
+POST /api/products
+{
+  "name": "Laptop",
+  "description": "Gaming Laptop",
+  "price": 50000.0,
+  "stock": 10
+}
+# Response: Save the productId
 
-3. **View Cart**
-   ```bash
-   GET /api/cart/user123
-   ```
+# Step 2: Add Items to Cart
+POST /api/cart/add
+{
+  "userId": "user123",
+  "productId": "<productId>",
+  "quantity": 2
+}
 
-4. **Create Order**
-   ```bash
-   POST /api/orders
-   # Order status: CREATED
-   # Cart is cleared automatically
-   ```
+# Step 3: View Cart
+GET /api/cart/user123
+# Verify items are in cart
 
-5. **Create Payment**
-   ```bash
-   POST /api/payments/create
-   # Payment status: PENDING
-   ```
+# Step 4: Create Order
+POST /api/orders
+{
+  "userId": "user123"
+}
+# Response: Order created with status "CREATED"
+# Note: Cart is automatically cleared
 
-6. **Wait 3 Seconds**
-   ```
-   Mock service processes payment...
-   Webhook is automatically called
-   ```
+# Step 5: Initiate Payment
+POST /api/payments/create
+{
+  "orderId": "<orderId>",
+  "amount": 100000.0
+}
+# Response: Payment status "PENDING"
 
-7. **Verify Order Status**
-   ```bash
-   GET /api/orders/{orderId}
-   # Order status: PAID
-   # Payment status: SUCCESS
-   ```
+# Step 6: Wait 3 Seconds
+# Mock service processes payment and calls webhook
 
-## 🏗️ Architecture
-
-```
-┌─────────────┐         ┌──────────────────┐         ┌────────────────────┐
-│   Client    │────────▶│  E-Commerce API  │────────▶│ Mock Payment       │
-│  (Postman)  │         │  (Port 8080)     │         │ Service (8081)     │
-└─────────────┘         └──────────────────┘         └────────────────────┘
-                                │                              │
-                                │                              │
-                                │    ◀────Webhook─────────────┘
-                                │    (3 second delay)
-                                │
-                                ▼
-                        ┌──────────────┐
-                        │   MongoDB    │
-                        │   Database   │
-                        └──────────────┘
+# Step 7: Verify Order Status
+GET /api/orders/<orderId>
+# Response: Order status "PAID", Payment status "SUCCESS"
 ```
 
-## 📊 Database Collections
+---
 
-- **users** - User information
-- **products** - Product catalog
-- **cart_items** - Shopping cart items
-- **orders** - Order records with embedded items
-- **payments** - Payment transactions
+## Database Schema
 
-## 🔄 Order Flow
+### Collections
 
-1. User adds items to cart → `cart_items` collection
-2. User creates order → Order created with status `CREATED`
-3. Stock is reduced from products
-4. Cart is cleared
-5. User initiates payment → Payment created with status `PENDING`
-6. Mock service waits 3 seconds
-7. Mock service calls webhook with `SUCCESS`
-8. Order status → `PAID`, Payment status → `SUCCESS`
+| Collection | Purpose | Key Fields |
+|------------|---------|------------|
+| `users` | User accounts | id, username, email |
+| `products` | Product catalog | id, name, price, stock |
+| `cart_items` | Shopping cart items | id, userId, productId, quantity |
+| `orders` | Order records | id, userId, totalAmount, status, items[] |
+| `payments` | Payment transactions | id, orderId, amount, status |
 
-## 🎯 Assignment Checklist
+### Order Status Flow
+
+```
+CREATED ──────▶ PAID      (Payment successful)
+        └─────▶ FAILED    (Payment failed)
+```
+
+---
+
+## Configuration
+
+### Main Application (application.properties)
+
+```properties
+# Server Configuration
+server.port=8080
+
+# MongoDB Configuration
+spring.data.mongodb.uri=mongodb://localhost:27017/ecommerce
+spring.data.mongodb.database=ecommerce
+
+# Mock Payment Service URL
+payment.service.url=http://localhost:8081
+```
+
+### Mock Payment Service (mock-payment-service/application.properties)
+
+```properties
+# Server Configuration
+server.port=8081
+
+# Webhook Configuration
+ecommerce.api.url=http://localhost:8080
+```
+
+---
+
+## Troubleshooting
+
+### MongoDB Connection Issues
+
+**Problem:** `MongoTimeoutException` or connection refused
+
+**Solutions:**
+- Verify MongoDB is running: `sudo systemctl status mongod`
+- Check connection string in `application.properties`
+- Ensure database name matches configuration
+- For Atlas: Whitelist your IP address
+
+### Port Already in Use
+
+**Problem:** `Port 8080 is already in use`
+
+**Solutions:**
+```bash
+# Find process using port
+lsof -i :8080  # macOS/Linux
+netstat -ano | findstr :8080  # Windows
+
+# Kill the process or change port in application.properties
+server.port=8090
+```
+
+### Payment Webhook Not Triggered
+
+**Problem:** Order status remains `CREATED` after payment
+
+**Solutions:**
+- Ensure mock payment service is running on port 8081
+- Check logs for webhook errors
+- Verify `payment.service.url` in main app configuration
+- Wait at least 3 seconds after payment creation
+
+---
+
+## Project Structure
+
+```
+Ecommerce_Backend/
+├── src/main/java/com/assignment/demo/
+│   ├── controller/          # REST API endpoints
+│   │   ├── ProductController.java
+│   │   ├── CartController.java
+│   │   ├── OrderController.java
+│   │   ├── PaymentController.java
+│   │   └── PaymentWebhookController.java
+│   ├── service/             # Business logic layer
+│   │   ├── ProductService.java
+│   │   ├── CartService.java
+│   │   ├── OrderService.java
+│   │   └── PaymentService.java
+│   ├── repository/          # Data access layer
+│   │   ├── ProductRepository.java
+│   │   ├── CartRepository.java
+│   │   ├── OrderRepository.java
+│   │   └── PaymentRepository.java
+│   ├── model/               # Entity models
+│   │   ├── Product.java
+│   │   ├── CartItem.java
+│   │   ├── Order.java
+│   │   ├── OrderItem.java
+│   │   └── Payment.java
+│   ├── dto/                 # Data transfer objects
+│   ├── exception/           # Custom exceptions & handlers
+│   └── config/              # Configuration classes
+├── mock-payment-service/    # Separate payment service
+│   └── src/main/java/com/assignment/payment/
+│       ├── MockPaymentServiceApplication.java
+│       └── MockPaymentController.java
+└── pom.xml                  # Maven dependencies
+```
+
+---
+
+## Assignment Checklist
 
 - [x] Product APIs (Create, List)
 - [x] Cart APIs (Add, View, Clear)
-- [x] Order APIs (Create, View)
+- [x] Order APIs (Create from cart, View order)
 - [x] Payment Integration (Mock Service)
-- [x] Webhook Handling
-- [x] Order Status Updates
-- [x] Clean Code Structure
-- [ ] Postman Collection Export
-- [ ] Testing Complete Flow
+- [x] Webhook Handling (Async callbacks)
+- [x] Order Status Updates (CREATED → PAID/FAILED)
+- [x] Stock Management (Auto-decrement on order)
+- [x] Cart Auto-Clear (After order creation)
+- [x] Input Validation (Bean Validation)
+- [x] Error Handling (Global exception handler)
+- [x] Clean Code Structure (Controller → Service → Repository)
 
-## 🐛 Troubleshooting
+---
 
-### MongoDB Connection Error
-- Ensure MongoDB is running
-- Check connection string in `application.properties`
-- Verify database name
+## Security Considerations
 
-### Port Already in Use
-- Change port in `application.properties`
-- Kill process using the port
+**Note:** This is a demonstration project for educational purposes.
 
-### Payment Webhook Not Working
-- Ensure both services are running
-- Check logs for errors
-- Verify mock service URL in `application.properties`
+For production deployment, consider implementing:
+- Authentication and authorization (Spring Security + JWT)
+- Rate limiting and throttling
+- HTTPS/TLS encryption
+- MongoDB authentication
+- Webhook signature validation
+- Request logging and monitoring
+- API versioning
 
-## 📝 Notes
+---
 
-- The mock payment service simulates a 3-second payment processing delay
-- All IDs are auto-generated by MongoDB
-- Stock is automatically managed during order creation
-- Cart is automatically cleared after order creation
+## License
 
-## 👨‍💻 Author
+This project is created for educational purposes as part of an in-class assignment.
 
-Assignment submission by [Your Name]
+---
+
+## Author
+
+**Mohit**  
+GitHub: [@mohit-1710](https://github.com/mohit-1710)
+
+---
+
+## Acknowledgments
+
+- Spring Boot Framework
+- MongoDB
+- Maven Build Tool
